@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalScribe</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Üst Çubuk: Marka, Sekmeler ve Durum -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="10" x2="4" y2="14"/>
+          <line x1="9" y1="6" x2="9" y2="18"/>
+          <line x1="14" y1="3" x2="14" y2="21"/>
+          <line x1="19" y1="8" x2="19" y2="16"/>
+        </svg>
+        <span class="brand-name">LocalScribe</span>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="live" role="tab">Transkripsiyon</button>
+        <button class="tab" data-tab="compare" role="tab">Karşılaştırma</button>
+        <button class="tab" data-tab="lab" role="tab">Parametreler</button>
+        <button class="tab" data-tab="architecture" role="tab">Mimari</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div id="statusIndicator" class="status-indicator" title="Motor ve model durumu">
+          <span class="status-dot"></span>
+          <span id="statusText">Kontrol ediliyor</span>
+        </div>
+        <button id="themeToggleBtn" class="mode-btn" type="button" aria-pressed="false" title="Okuma modunu aç/kapat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span id="themeToggleLabel">Okuma Modu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Kurulum uyarısı (yalnızca motor veya model eksikse görünür) -->
+    <div id="setupAlert" class="notice hidden">
+      <span id="setupAlertMsg"></span>
+      <code>.\scripts\setup.ps1</code>
+    </div>
+
+    <!-- Kompakt Ortak Ses Şeridi -->
+    <section id="dropZone" class="audio-bar">
+      <!-- Boş durum -->
+      <div id="dropPlaceholder" class="audio-bar-empty">
+        <div class="audio-bar-prompt">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Ses dosyası bırakın</span>
+          <span class="muted">MP3, WAV, M4A, OGG, MP4</span>
+        </div>
+        <div class="audio-bar-actions">
+          <label class="btn btn-secondary btn-sm" for="audioFileInput">
+            Dosya Seç
+            <input id="audioFileInput" type="file" accept="audio/*,video/*" hidden />
+          </label>
+          <button id="recordBtn" class="btn btn-secondary btn-sm" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+            <span id="recordBtnText">Kaydet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kayıt devam ediyor -->
+      <div id="recordingLive" class="audio-bar-recording hidden">
+        <div class="rec-meta">
+          <span class="rec-dot"></span>
+          <span class="mono" id="recTimer">00:00</span>
+        </div>
+        <canvas id="micLevelCanvas" class="mini-canvas" width="520" height="36"></canvas>
+        <button id="stopRecordBtn" class="btn btn-danger btn-sm" type="button">Durdur</button>
+      </div>
+
+      <!-- Ses yüklendi -->
+      <div id="audioLoadedView" class="audio-bar-loaded hidden">
+        <div class="audio-loaded-top">
+          <div class="audio-file-info">
+            <span class="file-name" id="audioFileName">audio.wav</span>
+            <span class="meta-sep">·</span>
+            <span class="mono muted" id="audioDurationBadge">0.0s</span>
+            <span class="meta-sep">·</span>
+            <span class="mono muted">16 kHz Mono</span>
+          </div>
+          <div class="audio-bar-actions">
+            <label class="btn btn-ghost btn-xs" for="audioFileInput">Değiştir</label>
+            <button id="recordBtnLoaded" class="btn btn-ghost btn-xs" type="button">Yeni Kayıt</button>
+            <button id="clearAudioBtn" class="icon-btn-sm" type="button" title="Temizle" aria-label="Temizle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="audio-loaded-bottom">
+          <canvas id="waveformCanvas" class="wave-canvas" width="900" height="48"></canvas>
+          <audio id="audioPlayer" controls class="audio-player"></audio>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 1: TRANSKRİPSİYON -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="panel">
+        <div class="toolbar-row">
+          <div class="field">
+            <label for="liveModel">Model</label>
+            <select id="liveModel"></select>
+          </div>
+
+          <div class="field">
+            <label>Görev</label>
+            <div class="segmented" id="liveTaskGroup">
+              <button type="button" class="seg-btn active" data-task="transcribe">Transkripsiyon</button>
+              <button type="button" class="seg-btn" data-task="translate">İngilizce Çeviri</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="liveLang">Dil</label>
+            <select id="liveLang">
+              <option value="auto" selected>Otomatik</option>
+              <option value="tr">Türkçe</option>
+              <option value="en">İngilizce</option>
+              <option value="de">Almanca</option>
+              <option value="fr">Fransızca</option>
+              <option value="es">İspanyolca</option>
+              <option value="it">İtalyanca</option>
+              <option value="ru">Rusça</option>
+              <option value="ar">Arapça</option>
+              <option value="ja">Japonca</option>
+              <option value="ko">Korece</option>
+            </select>
+          </div>
+
+          <div class="field field-action">
+            <label>&nbsp;</label>
+            <button id="runLiveBtn" class="btn btn-primary" type="button">Çalıştır</button>
+          </div>
+        </div>
+        <div id="liveStatusText" class="inline-status hidden"></div>
+      </div>
+
+      <!-- Birleşik Sonuç Kartı -->
+      <div id="liveResultContainer" class="panel hidden">
+        <div class="result-bar">
+          <div class="subtabs" id="resultSubtabs">
+            <button type="button" class="subtab active" data-view="text">Metin</button>
+            <button type="button" class="subtab" data-view="segments">Segmentler</button>
+            <button type="button" class="subtab" data-view="srt">SRT</button>
+            <button type="button" class="subtab" data-view="vtt">VTT</button>
+          </div>
+
+          <div class="result-actions">
+            <button id="copyTextBtn" class="btn btn-ghost btn-xs" type="button">Kopyala</button>
+            <button id="dlTxtBtn" class="btn btn-ghost btn-xs" type="button">TXT</button>
+            <button id="dlSrtBtn" class="btn btn-ghost btn-xs" type="button">SRT</button>
+            <button id="dlVttBtn" class="btn btn-ghost btn-xs" type="button">VTT</button>
+            <button id="dlJsonBtn" class="btn btn-ghost btn-xs" type="button">JSON</button>
+          </div>
+        </div>
+
+        <div id="liveMetrics" class="metrics-strip"></div>
+
+        <div id="view-text" class="subview active">
+          <div id="liveFullText" class="output-text"></div>
+        </div>
+
+        <div id="view-segments" class="subview">
+          <div id="liveSegments" class="segments-list"></div>
+        </div>
+
+        <div id="view-srt" class="subview">
+          <pre id="liveSrtPre" class="output-code"></pre>
+        </div>
+
+        <div id="view-vtt" class="subview">
+          <pre id="liveVttPre" class="output-code"></pre>
+        </div>
+
+        <div class="cli-footer">
+          <code id="liveCliPreview"></code>
+        </div>
+      </div>
+
+      <!-- Kompakt Tarayıcı Geçmişi -->
+      <div id="historyCard" class="panel hidden">
+        <div class="panel-head">
+          <span class="panel-title">Son İşlemler</span>
+          <button id="clearHistoryBtn" class="btn btn-ghost btn-xs" type="button">Temizle</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- SEKME 2: MODEL KARŞILAŞTIRMA -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Modeller</span>
+          <span class="muted xs">Aynı ses üzerinde sırayla ölçülür</span>
+        </div>
+
+        <div id="compareModelCards" class="model-grid"></div>
+
+        <div id="downloadBanner" class="download-row hidden">
+          <div class="download-meta">
+            <span id="downloadBannerTitle">İndiriliyor...</span>
+            <span class="mono" id="downloadBannerPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="downloadBannerBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="toolbar-row compact-top">
+          <div class="field">
+            <label for="compareTask">Görev</label>
+            <select id="compareTask">
+              <option value="transcribe">Transkripsiyon</option>
+              <option value="translate">İngilizce Çeviri</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="compareLang">Dil</label>
+            <select id="compareLang">
+              <option value="auto" selected>Otomatik</option>
+              <option value="tr">Türkçe</option>
+              <option value="en">İngilizce</option>
+            </select>
+          </div>
+          <div class="field field-action">
+            <label>&nbsp;</label>
+            <button id="runCompareBtn" class="btn btn-primary" type="button">Karşılaştır</button>
+          </div>
+        </div>
+        <div id="compareStatusText" class="inline-status hidden"></div>
+      </div>
+
+      <div id="compareResultContainer" class="hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Süre &amp; Hız</span>
+          </div>
+          <div id="compareChart" class="bench-list"></div>
+        </div>
+        <div id="compareColumns" class="compare-grid"></div>
+      </div>
+    </section>
+
+    <!-- SEKME 3: PARAMETRELER -->
+    <section id="tab-lab" class="tab-panel">
+      <div class="panel">
+        <div class="toolbar-row">
+          <div class="field">
+            <label for="labModel">Model</label>
+            <select id="labModel"></select>
+          </div>
+          <div class="field">
+            <label for="labLang">Dil</label>
+            <select id="labLang">
+              <option value="auto">Otomatik</option>
+              <option value="tr" selected>Türkçe</option>
+              <option value="en">İngilizce</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="labBeam">Beam Size</label>
+            <select id="labBeam">
+              <option value="1" selected>1 (Greedy)</option>
+              <option value="3">3 (Beam Search)</option>
+              <option value="5">5 (Beam Search)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="labTemp">Sıcaklık <span class="mono" id="labTempValue">0.00</span></label>
+            <input id="labTemp" type="range" min="0" max="1" step="0.1" value="0" />
+          </div>
+        </div>
+
+        <div class="field compact-top">
+          <div class="label-row">
+            <label for="labPrompt">Initial Prompt</label>
+            <div class="chip-row">
+              <button type="button" class="chip" data-prompt="LocalScribe, OpenAI Whisper, Transformer, Encoder, Decoder, Log-Mel Spektrogram, Go, whisper.cpp.">Teknik terimler</button>
+              <button type="button" class="chip" data-prompt="Noktalama işaretleri ve büyük harfler düzgün Türkçe kurallarına göre yazılmalıdır.">Noktalama</button>
+              <button type="button" class="chip" data-prompt="">Temizle</button>
+            </div>
+          </div>
+          <textarea id="labPrompt" rows="2" placeholder="Özel isim veya alan terimleri (isteğe bağlı)"></textarea>
+        </div>
+
+        <div class="lab-actions">
+          <button id="runLabBtn" class="btn btn-primary" type="button">Çalıştır</button>
+          <button id="runLabABBtn" class="btn btn-secondary" type="button">A/B Kıyasla (Promptsuz vs. Promptlu)</button>
+          <span id="labStatusText" class="muted xs"></span>
+        </div>
+      </div>
+
+      <div id="labResultContainer" class="hidden">
+        <div id="labResultCards" class="compare-grid"></div>
+      </div>
+    </section>
+
+    <!-- SEKME 4: MİMARİ & SPEKTROGRAM -->
+    <section id="tab-architecture" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Frekans Spektrogramı</span>
+          <span class="mono muted xs">0 Hz – 8 kHz · STFT</span>
+        </div>
+        <div id="specPlaceholder" class="spec-empty">Spektrogramı görmek için ses yükleyin veya kaydedin.</div>
+        <div id="specWrapper" class="hidden">
+          <canvas id="spectrogramCanvas" class="spec-canvas" width="900" height="180"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Whisper İşlem Akışı</span>
+          <span class="muted xs">Encoder–Decoder Transformer · 680K saat eğitim</span>
+        </div>
+        <div class="pipeline-row">
+          <div class="pipe-node">
+            <span class="mono pipe-idx">01</span>
+            <strong>16 kHz Mono</strong>
+            <span class="muted xs">PCM yeniden örnekleme</span>
+          </div>
+          <div class="pipe-node">
+            <span class="mono pipe-idx">02</span>
+            <strong>30 sn Pencere</strong>
+            <span class="muted xs">Sabit blok bölümleme</span>
+          </div>
+          <div class="pipe-node">
+            <span class="mono pipe-idx">03</span>
+            <strong>Log-Mel (80)</strong>
+            <span class="muted xs">Zaman–frekans matrisi</span>
+          </div>
+          <div class="pipe-node">
+            <span class="mono pipe-idx">04</span>
+            <strong>Encoder</strong>
+            <span class="muted xs">Conv1D + Self-Attention</span>
+          </div>
+          <div class="pipe-node">
+            <span class="mono pipe-idx">05</span>
+            <strong>Görev Token'ı</strong>
+            <span class="mono muted xs">&lt;|tr|&gt; &lt;|transcribe|&gt;</span>
+          </div>
+          <div class="pipe-node">
+            <span class="mono pipe-idx">06</span>
+            <strong>Decoder</strong>
+            <span class="muted xs">Metin ve zaman damgası</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Model Ailesi</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Parametre</th>
+                <th>Boyut</th>
+                <th>VRAM</th>
+                <th>Hız</th>
+                <th>Türkçe</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="archModelTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>LocalScribe</span>
+      <span id="runtimeMeta" class="mono"></span>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
