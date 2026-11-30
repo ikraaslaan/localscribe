@@ -1,0 +1,24 @@
+# Derlenmiş Go ikili dosyaları
+localscribe
+localscribe.exe
+*.exe
+
+# Lokal whisper.cpp motoru (scripts/setup.ps1 ile indirilir)
+bin/
+
+# GGML model ağırlıkları (büyük dosyalar; scripts/setup.ps1 veya arayüzden indirilir)
+models/*.bin
+models/*.part
+models/*.gguf
+
+# Geçici ses ve test dosyaları
+tmp/
+*.wav
+*.mp3
+*.m4a
+
+# IDE ve işletim sistemi dosyaları
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
